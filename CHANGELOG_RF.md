@@ -5,6 +5,7 @@
 - **Fehler:** Am Druckende (`G1 Z175 F1200` im PRINT_END) mit `M220 S136` lief die überwachte Fahrt mit 27,2 mm/s. Das sind bei 2560 Schritten/mm rund 70 000 Schritte/s, und der Endstop wurde im selben Takt abgefragt. Der ATmega2560 schaffte das nicht: `MCU 'mcu' shutdown: Rescheduled timer in the past`.
 - **Behoben:** `rf_z_max.py` begrenzt überwachte Fahrten auf `max_speed` (Standard 10 mm/s, wie die Referenzfahrt). Das gilt auch für `z_jog` und `safe_z_home`. Fahrten unter `guard_height` sind nicht betroffen.
 - Nach dem Update den Klipper-Dienst neu starten (`FIRMWARE_RESTART` lädt den neuen Code nicht).
+- **Beispiel `config/printer-rf2000v2-single.cfg` korrigiert:** X max 200 statt 210 (Fahrweg des Schlittens), Z max 180 statt 185 (der untere Z-Schalter löst am RF2000 v2 bei etwa Z 184 aus, Druckhöhe im Slicer 175 mm), `mesh_max` 190,220 statt 225,220 (lag außerhalb des Fahrwegs), `max_z_velocity` 20. Es bleibt eine ältere Beispiel-Config mit Y0 am Y-Schalter. Für den Druck die Configs aus dem Config Creator oder die ZIPs im Repo 3D-Artmaker nehmen.
 
 ## 2026-11-26: Z-Max-Endstop am RF2000 und RF2000 v2
 
