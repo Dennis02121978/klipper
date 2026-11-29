@@ -1,5 +1,11 @@
 # Änderungen für RF1000 / RF2000
 
+## 2026-11-29: Z-Max-Endstop: MCU-Shutdown bei schneller Fahrt nach unten behoben
+
+- **Fehler:** Am Druckende (`G1 Z175 F1200` im PRINT_END) mit `M220 S136` lief die überwachte Fahrt mit 27,2 mm/s. Das sind bei 2560 Schritten/mm rund 70 000 Schritte/s, und der Endstop wurde im selben Takt abgefragt. Der ATmega2560 schaffte das nicht: `MCU 'mcu' shutdown: Rescheduled timer in the past`.
+- **Behoben:** `rf_z_max.py` begrenzt überwachte Fahrten auf `max_speed` (Standard 10 mm/s, wie die Referenzfahrt). Das gilt auch für `z_jog` und `safe_z_home`. Fahrten unter `guard_height` sind nicht betroffen.
+- Nach dem Update den Klipper-Dienst neu starten (`FIRMWARE_RESTART` lädt den neuen Code nicht).
+
 ## 2026-11-26: Z-Max-Endstop am RF2000 und RF2000 v2
 
 Der untere Endschalter der Z-Achse (Pin **PH1**, wie in der RF-Repetier-Firmware) wird jetzt ausgewertet. Das Bett fährt nicht weiter als bis zum Schalter. Der RF1000 hat diesen Schalter nicht.

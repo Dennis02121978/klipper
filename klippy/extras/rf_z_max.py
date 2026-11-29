@@ -23,6 +23,10 @@ class RFZMax:
         # RF_Z_MAX_SEEK faehrt hoechstens bis hier (Repetier: G1 Z210)
         self.seek_limit = config.getfloat('seek_limit', 210., above=0.)
         self.seek_speed = config.getfloat('seek_speed', 9., above=0.)
+        # Hoechstgeschwindigkeit der ueberwachten Fahrt. Der Endstop wird im
+        # Takt der Schritte abgefragt; schneller schafft der ATmega das nicht
+        # ("Rescheduled timer in the past", z. B. G1 Z175 F1200 mit M220 S136)
+        self.max_speed = config.getfloat('max_speed', 10., above=0.)
         self.toolhead = self.normal_move = None
         self.is_triggered = False
         ppins = self.printer.lookup_object('pins')
@@ -103,6 +107,7 @@ class RFZMax:
         if target_z > kin.limits[2][1]:
             raise self.gcode.error("Z Fahrt ausserhalb des Fahrbereichs: %.3f"
                                    % (target_z,))
+        speed = min(speed, self.max_speed)
         steppers = self.mcu_endstop.get_steppers()
         start_steps = [s.get_mcu_position() for s in steppers]
         start_z = steppers[0].get_commanded_position()
