@@ -11,7 +11,7 @@ Mit dem Modul `z_jog` fährst du die Z-Achse mit den Tasten **Z-UP** und **Z-DN*
 
 Am RF2000 getestet: Babystep sowie Fahren und Stoppen beim Halten.
 
-Bis November 2026 stand in den Configs `hold_delay: 2.0` (kurz drücken 0,03 mm, erst nach 2 Sekunden Halten durchgehend). Jetzt steht dort `hold_delay: 0.01` und `hold_speed: 9.0`, damit die Tasten wie unter Marlin reagieren. Wer feine Schritte will, stellt `hold_delay` wieder auf 2.0.
+Bis November 2026 stand in den Configs `hold_delay: 2.0` (kurz drücken 0,03 mm, erst nach 2 Sekunden Halten durchgehend). Jetzt steht dort `hold_delay: 0.01`, `hold_speed: 9.0` und im Makro `_Z_JOG` `variable_step: 0.0`, damit die Tasten wie unter Marlin reagieren und ein kurzer Tipp nur eine Bewegung macht. Wer feine Schritte will, stellt `hold_delay` auf 2.0 und `variable_step` auf 0.03.
 
 > [!NOTE]
 > Nahe am Bett nimmst du besser kurze Schritte.
