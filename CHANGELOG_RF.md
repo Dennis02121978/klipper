@@ -8,9 +8,8 @@
 
 ## 2026-11-30: Z-Tasten wie Marlin
 
-- Die Z-Tasten fahren das Bett jetzt sofort beim Drücken mit 9 mm/s, bis du loslässt, wie Marlin RFxxxx und RF-Repetier. Vorher fuhr ein kurzer Druck 0,03 mm und erst nach 2 Sekunden Halten fuhr das Bett durchgehend mit 8 mm/s.
-- Geändert ist nur die Config: `hold_delay: 0.01`, `hold_speed: 9.0` und `variable_step: 0.0` (sonst macht ein kurzer Tipp zwei Bewegungen: erst den 0,03-mm-Schritt, dann die Fahrt) in `config/sample-rf2000-z-tasten.cfg` (und in den Configs aus dem Config Creator / 3D-Artmaker). Der Code in `z_jog.py` bleibt gleich, deshalb läuft die neue Config auch mit älteren Ständen.
-- Wer lieber feine 0,03-mm-Schritte will: `hold_delay: 2.0` und `variable_step: 0.03`.
+- Die Z-Tasten reagieren jetzt wie Marlin RFxxxx und RF-Repetier: kurz tippen fährt 0,01 mm, länger als 0,25 s halten fährt das Bett mit 9 mm/s, bis du loslässt. Vorher fuhr ein kurzer Druck 0,03 mm und erst nach 2 Sekunden Halten fuhr das Bett durchgehend mit 8 mm/s.
+- Geändert ist nur die Config: `hold_delay: 0.25`, `hold_speed: 9.0` und `variable_step: 0.01` in `config/sample-rf2000-z-tasten.cfg` (und in den Configs aus dem Config Creator / 3D-Artmaker). Der Code in `z_jog.py` bleibt gleich.
 
 ## 2026-11-30: DRV8711 leiser (wie RF-Repetier und Marlin)
 

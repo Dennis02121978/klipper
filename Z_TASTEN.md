@@ -4,14 +4,15 @@ Mit dem Modul `z_jog` fährst du die Z-Achse mit den Tasten **Z-UP** und **Z-DN*
 
 | Bedienung | Was passiert |
 |---|---|
-| Drücken und halten | Z fährt sofort mit 9 mm/s, bis du loslässt (wie Marlin RFxxxx und RF-Repetier) |
+| Kurz tippen | Z fährt 0,01 mm |
+| Länger als 0,25 s halten | Z fährt mit 9 mm/s, bis du loslässt (wie Marlin RFxxxx und RF-Repetier) |
 | Drücken beim Drucken | Der Z-Offset ändert sich um 0,005 mm (Babystep), Halten fährt nicht |
 
 **Z-DN** erhöht Z und **Z-UP** verringert Z.
 
 Am RF2000 getestet: Babystep sowie Fahren und Stoppen beim Halten.
 
-Bis November 2026 stand in den Configs `hold_delay: 2.0` (kurz drücken 0,03 mm, erst nach 2 Sekunden Halten durchgehend). Jetzt steht dort `hold_delay: 0.01`, `hold_speed: 9.0` und im Makro `_Z_JOG` `variable_step: 0.0`, damit die Tasten wie unter Marlin reagieren und ein kurzer Tipp nur eine Bewegung macht. Wer feine Schritte will, stellt `hold_delay` auf 2.0 und `variable_step` auf 0.03.
+Bis November 2026 stand in den Configs `hold_delay: 2.0` (kurz drücken 0,03 mm, erst nach 2 Sekunden Halten durchgehend). Jetzt steht dort `hold_delay: 0.25`, `hold_speed: 9.0` und im Makro `_Z_JOG` `variable_step: 0.01`: kurz tippen 0,01 mm, halten fährt durchgehend, wie unter Marlin.
 
 > [!NOTE]
 > Nahe am Bett nimmst du besser kurze Schritte.
@@ -45,8 +46,9 @@ Klicke danach auf **Speichern & Neustart**.
 **4. Vorsichtig testen.**
 
 1. Fahre mit `G28` und `G1 Z50 F600` auf eine sichere Höhe.
-2. Halte eine Taste gedrückt. Die Achse muss sofort fahren und beim Loslassen stoppen.
-3. Probiere beide Tasten, Z-DN erhöht Z, Z-UP verringert Z.
+2. Tippe jede Taste kurz. Z muss sich in Mainsail um 0,01 mm ändern.
+3. Halte eine Taste gedrückt. Die Achse muss nach 0,25 s fahren und beim Loslassen stoppen.
+4. Z-DN erhöht Z, Z-UP verringert Z.
 4. Vergleiche die Z-Anzeige grob mit der gefahrenen Strecke.
 
 ## Einstellungen
