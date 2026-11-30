@@ -266,5 +266,32 @@ class PrinterOutputPin:
         # Queue requested value
         self.gcrq.queue_gcode_request(value)
 
+class VirtualOutputPin:
+    # RF: Schalter ohne Hardware (pin: virtual). Mainsail zeigt ihn wie einen
+    # normalen output_pin; Makros lesen printer["output_pin NAME"].value.
+    def __init__(self, config):
+        self.printer = config.get_printer()
+        self.is_pwm = config.getboolean('pwm', False)
+        self.scale = config.getfloat('scale', 1., above=0.) \
+            if self.is_pwm else 1.
+        self.last_value = config.getfloat(
+            'value', 0., minval=0., maxval=self.scale) / self.scale
+        pin_name = config.get_name().split()[1]
+        gcode = self.printer.lookup_object('gcode')
+        gcode.register_mux_command("SET_PIN", "PIN", pin_name,
+                                   self.cmd_SET_PIN,
+                                   desc=self.cmd_SET_PIN_help)
+    def get_status(self, eventtime):
+        return {'value': self.last_value}
+    cmd_SET_PIN_help = "Set the value of a virtual output pin"
+    def cmd_SET_PIN(self, gcmd):
+        value = gcmd.get_float('VALUE', minval=0., maxval=self.scale)
+        value /= self.scale
+        if not self.is_pwm and value not in [0., 1.]:
+            raise gcmd.error("Invalid pin value")
+        self.last_value = value
+
 def load_config_prefix(config):
+    if config.get('pin').strip().lower() == 'virtual':
+        return VirtualOutputPin(config)
     return PrinterOutputPin(config)
