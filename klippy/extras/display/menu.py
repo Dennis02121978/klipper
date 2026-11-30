@@ -8,6 +8,9 @@ import os, logging, ast, re
 from string import Template
 from . import menu_keys
 
+# RF: scroller pause at start and end of a long name (steps of 0.5 s)
+SCROLL_PAUSE = 3
+
 
 class sentinel:
     pass
@@ -52,6 +55,7 @@ class MenuElement(object):
         self.__scroll_pos = None
         self.__scroll_request_pending = False
         self.__scroll_next = 0
+        self.__scroll_hold = 0
         # menu scripts
         self._scripts = {}
         # init
@@ -127,19 +131,28 @@ class MenuElement(object):
                 self.__update_scroller()
 
     def __update_scroller(self):
+        # RF: pause at the start and at the end, then start again
         if self.__scroll_pos is None and self.__scroll_request_pending is True:
             self.__scroll_pos = 0
+            self.__scroll_hold = SCROLL_PAUSE
         elif self.__scroll_request_pending is True:
-            self.__scroll_pos += 1
+            if self.__scroll_hold > 0:
+                self.__scroll_hold -= 1
+            else:
+                self.__scroll_pos += 1
             self.__scroll_request_pending = False
         elif self.__scroll_request_pending is False:
             pass  # hold scroll position
         elif self.__scroll_request_pending is None:
-            self.__reset_scroller()
+            if self.__scroll_pos and self.__scroll_hold < SCROLL_PAUSE:
+                self.__scroll_hold += 1  # end of the text reached: wait
+            else:
+                self.__reset_scroller()
 
     def __reset_scroller(self):
         self.__scroll_pos = None
         self.__scroll_request_pending = False
+        self.__scroll_hold = 0
 
     def need_scroller(self, value):
         """
@@ -460,7 +473,8 @@ class MenuInput(MenuCommand):
         self._input_value = None
 
     def is_scrollable(self):
-        return False
+        # RF: long names also scroll, but not while the value is edited
+        return not self.is_editing()
 
     def is_editing(self):
         return self._input_value is not None

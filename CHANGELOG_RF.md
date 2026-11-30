@@ -1,5 +1,11 @@
 # Änderungen für RF1000 / RF2000
 
+## 2026-11-30: Lauftext am Display
+
+- **Menü:** Lange Menüpunkte liefen schon durch, jetzt mit Pause am Anfang und am Ende (`SCROLL_PAUSE` in `menu.py`). Menüpunkte mit Wert (`input`) laufen auch durch, nur nicht während der Wert geändert wird.
+- **Display-Seiten:** In `[display_data]`-Vorlagen gibt es die Funktion `scroll(text, breite)`. Ist der Text länger als die Breite (Standard: Breite des Displays), läuft er durch; `~glyph~` zählt als ein Zeichen. Solange ein Text läuft, wird alle 0,4 s neu gezeichnet. Die `rf_display.cfg` aus dem Config Creator / 3D-Artmaker nutzt das für die Statuszeile (M117) und den Dateinamen, mit `if scroll is defined` auch ohne diesen Fork lauffähig.
+- Nur Host-Code, kein Flash nötig. Nach dem Update den Klipper-Dienst neu starten.
+
 ## 2026-11-30: Schalter ohne Hardware (`pin: virtual`) und Klon-Druck
 
 - **`output_pin` mit `pin: virtual`:** ein Schalter ohne Pin am Board. Mainsail zeigt ihn unter „Sonstiges“ wie einen normalen Ausgang, `SET_PIN PIN=name VALUE=0|1` schaltet ihn, Makros lesen `printer["output_pin name"].value`.

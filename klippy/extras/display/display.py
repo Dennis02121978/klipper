@@ -12,6 +12,9 @@ from . import aip31068_spi, hd44780, hd44780_spi, st7920, uc1701, menu
 REDRAW_TIME = 0.500
 # Minimum time between screen redraws
 REDRAW_MIN_TIME = 0.100
+# RF: scroll() in display templates - time per character and pause steps
+SCROLL_TIME = 0.400
+SCROLL_PAUSE = 4
 
 LCD_chips = {
     'st7920': st7920.ST7920, 'emulated_st7920': st7920.EmulatedST7920,
@@ -81,6 +84,9 @@ class DisplayGroup:
         def render(name, **kwargs):
             return templates[name].render(context, **kwargs)
         context['render'] = render
+        def scroll(text, width=None):
+            return display.scroll_text(text, width, eventtime)
+        context['scroll'] = scroll
         for row, col, template in self.data_items:
             text = template.render(context)
             display.draw_text(row, col, text.replace('\n', ''), eventtime)
@@ -204,6 +210,8 @@ class PrinterLCD:
             self.screen_update_event)
         self.redraw_request_pending = False
         self.redraw_time = 0.
+        self.scroll_starts = {}
+        self.scroll_active = False
         # Register g-code commands
         gcode = self.printer.lookup_object("gcode")
         gcode.register_mux_command('SET_DISPLAY_GROUP', 'DISPLAY', name,
@@ -224,6 +232,7 @@ class PrinterLCD:
             self.redraw_request_pending = False
             self.redraw_time = eventtime + REDRAW_MIN_TIME
         self.lcd_chip.clear()
+        self.scroll_active = False
         # update menu component
         if self.menu is not None:
             ret = self.menu.screen_update_event(eventtime)
@@ -238,7 +247,36 @@ class PrinterLCD:
         self.lcd_chip.flush()
         if self.redraw_request_pending:
             return self.redraw_time
+        if self.scroll_active:
+            return eventtime + SCROLL_TIME
         return eventtime + REDRAW_TIME
+    def scroll_text(self, text, width=None, eventtime=0.):
+        # RF: text longer than 'width' characters (~glyph~ counts as one)
+        # scrolls: pause, scroll to the end, pause, from the start
+        text = str(text)
+        if width is None:
+            width = self.lcd_chip.get_dimensions()[0]
+        chunks = []
+        for i, part in enumerate(text.split('~')):
+            if i & 1 == 0:
+                chunks.extend(part)
+            else:
+                chunks.append('~' + part + '~')
+        over = len(chunks) - int(width)
+        if over <= 0:
+            return text
+        self.scroll_active = True
+        starts = self.scroll_starts
+        if text not in starts:
+            # forget texts that are no longer shown
+            for k in [k for k, v in starts.items() if eventtime - v[1] > 5.]:
+                del starts[k]
+            starts[text] = [eventtime, eventtime]
+        st = starts[text]
+        st[1] = eventtime
+        step = int((eventtime - st[0]) / SCROLL_TIME) % (over + 2*SCROLL_PAUSE)
+        off = 0 if step < SCROLL_PAUSE else min(step - SCROLL_PAUSE, over)
+        return "".join(chunks[off:off + int(width)])
     def request_redraw(self):
         if self.redraw_request_pending:
             return
