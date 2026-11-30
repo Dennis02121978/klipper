@@ -1,5 +1,13 @@
 # Änderungen für RF1000 / RF2000
 
+## 2026-11-30: DRV8711 leiser (wie RF-Repetier und Marlin)
+
+- **Problem:** Unter Klipper zwitscherten und fiepten die Motoren im Stand mehr als unter Marlin. Nach ein bis zwei Mikroschritten war es weg, je nach Position also mal laut, mal leise.
+- **Ursache:** Das Modul `drv8711.py` nutzte die Standardwerte des DRV8711 mit langer Off-Time (76 µs) und normalem Mixed Decay. Damit liegt die Chopper-Frequenz des Stromreglers im Hörbereich, vor allem an Mikroschritt-Positionen mit wenig Strom in einer Spule.
+- **Geändert:** Die Standardwerte sind jetzt wie bei RF-Repetier `FEATURE_STEPPER_LESS_NOISE` und Marlin RFxxxx: `TOFF_USECS` 16.5, `TBLANK_USECS` 2.56 mit `ABT`, `TDECAY_USECS` 2, `DECMOD` 5 (Auto Mixed Decay). Die Register 2, 3 und 4 sind damit identisch zu Marlin (0x020, 0x180, 0x504). Motorstrom und Mikroschritte bleiben unverändert.
+- Wer die alten Werte will, setzt sie im Abschnitt `[drv8711 stepper_x]` usw.: `TOFF_USECS: 76`, `TBLANK_USECS: 4.3`, `TDECAY_USECS: 24`, `DECMOD: 4`.
+- Nur Host-Code, kein Flash der Board-Firmware nötig. Nach dem Update den Klipper-Dienst neu starten (`FIRMWARE_RESTART` allein lädt den neuen Code nicht).
+
 ## 2026-11-29: Z-Max-Endstop: MCU-Shutdown bei schneller Fahrt nach unten behoben
 
 - **Fehler:** Am Druckende (`G1 Z175 F1200` im PRINT_END) mit `M220 S136` lief die überwachte Fahrt mit 27,2 mm/s. Das sind bei 2560 Schritten/mm rund 70 000 Schritte/s, und der Endstop wurde im selben Takt abgefragt. Der ATmega2560 schaffte das nicht: `MCU 'mcu' shutdown: Rescheduled timer in the past`.

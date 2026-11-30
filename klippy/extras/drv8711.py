@@ -41,20 +41,25 @@ class DRV8711:
             int(config.getfloat('current', 1.75)/2.75 * 256 * gain * shunt)
 
         # low-level register configuration, see datasheet for details
+        # Defaults wie RF-Repetier FEATURE_STEPPER_LESS_NOISE und Marlin RFxxxx
+        # (RF_DRV8711_LESS_NOISE): TOFF 16.5 us, TBLANK 2.56 us mit ABT,
+        # TDECAY 2 us, DECMOD 5 (auto mixed decay). Mit den alten Werten
+        # (TOFF 76 us, mixed decay) lag die Chopper-Frequenz im Hoerbereich,
+        # der Motor pfiff im Stand je nach Mikroschritt-Position.
         self.regs['DTIME'] = config.getchoice(
             'DTIME', DTIME_OPTIONS, default=850)
         self.regs['TOFF'] = \
-            int(config.getfloat('TOFF_USECS', default=76,
+            int(config.getfloat('TOFF_USECS', default=16.5,
                 minval=0.5, maxval=128.)*2) - 1
         self.regs['TBLANK'] = \
             int(config.getfloat('TBLANK_USECS',
-                default=4.3, minval=1., maxval=5.12)/0.020)
+                default=2.56, minval=1., maxval=5.12)/0.020)
         self.regs['ABT'] = config.getboolean('ABT', True)
         self.regs['TDECAY'] = \
             int(config.getfloat('TDECAY_USECS', minval=0., maxval=127.5, \
-            default=24)*2)
+            default=2)*2)
         self.regs['DECMOD'] = config.getint(
-            'DECMOD', minval=0, maxval=5, default=4)
+            'DECMOD', minval=0, maxval=5, default=5)
 
         self.regs['OCPTH'] = config.getchoice(
             'OCPTH', OCPTH_OPTIONS, default=250)
