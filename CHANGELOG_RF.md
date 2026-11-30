@@ -1,5 +1,11 @@
 # Änderungen für RF1000 / RF2000
 
+## 2026-11-30: Schalter ohne Hardware (`pin: virtual`) und Klon-Druck
+
+- **`output_pin` mit `pin: virtual`:** ein Schalter ohne Pin am Board. Mainsail zeigt ihn unter „Sonstiges“ wie einen normalen Ausgang, `SET_PIN PIN=name VALUE=0|1` schaltet ihn, Makros lesen `printer["output_pin name"].value`.
+- Genutzt vom **Klon-Druck** (Datei `klon.cfg` aus dem Config Creator / 3D-Artmaker): Beide Hotends drucken dasselbe Teil, der Extruder von T1 läuft per `SYNC_EXTRUDER_MOTION` mit T0, die Temperatur folgt T0.
+- Nur Host-Code, kein Flash nötig. Nach dem Update den Klipper-Dienst neu starten.
+
 ## 2026-11-30: Z-Tasten wie Marlin
 
 - Die Z-Tasten fahren das Bett jetzt sofort beim Drücken mit 9 mm/s, bis du loslässt, wie Marlin RFxxxx und RF-Repetier. Vorher fuhr ein kurzer Druck 0,03 mm und erst nach 2 Sekunden Halten fuhr das Bett durchgehend mit 8 mm/s.
