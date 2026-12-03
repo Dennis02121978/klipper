@@ -1,5 +1,11 @@
 # Änderungen für RF1000 / RF2000
 
+## 2026-12-03: Matrix Scan schneller
+
+- **Z-Schritte ohne Vorlauf:** Klipper plant eine Bewegung aus dem Stillstand sonst 0,25 s im Voraus und prüft nur alle 100 ms, ob sie fertig ist. Bei 50 bis 80 Z-Schritten je Messpunkt dauerte ein Punkt so rund 20 Sekunden. `rf_heatbed_scan` fährt die kurzen Scan-Bewegungen jetzt mit dem kleinsten Vorlauf (0,1 s), schickt die Schritte sofort und wartet genau bis zum Ende der Bewegung. Ein Scan mit 130 Punkten braucht damit etwa ein Drittel weniger Zeit. Messverfahren, Schrittweiten und Wartezeiten bleiben gleich. Referenzfahrten (G28) laufen unverändert.
+- **Fehlersuche:** Bei jeder Wiederholung schreibt das Modul den Grund, Z, den letzten Punkt, den Druck und die Grenzen ins `klippy.log`.
+- Nur Host-Code, kein Flash nötig. Nach dem Update den Klipper-Dienst neu starten.
+
 ## 2026-12-03: Matrix Scan mit dem Messverfahren der RF-Firmware (`rf_heatbed_scan`)
 
 - **Neues Modul `rf_heatbed_scan.py`, Befehl `RF_HEATBED_SCAN MODE=0|1|2 [SAVE=1]`:** Ablauf wie `scanHeatBed` in der RF-Firmware (RF-Repetier). Referenzieren, Bett 1 mm hoch, direkt zum ersten Rasterpunkt, Ruhedruck lesen, dann alle Punkte in Schlangenlinie (X außen, Y innen).

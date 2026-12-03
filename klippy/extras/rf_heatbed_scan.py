@@ -24,6 +24,7 @@
 #
 # This file may be distributed under the terms of the GNU GPLv3 license.
 import logging, math, collections
+import toolhead as toolhead_mod
 from . import bed_mesh
 
 Z_START_MM = 1.0          # HEAT_BED_SCAN_Z_START_MM
@@ -44,6 +45,12 @@ PRESSURE_READS = 3        # Werte je Mittelung (bei 16 SPS etwa 190 ms)
 WARMUP_S = 600            # PRECISE_HEAT_BED_SCAN_WARMUP_DELAY
 CALIBRATION_S = 600       # PRECISE_HEAT_BED_SCAN_CALIBRATION_DELAY
 ABORT_HOLD = 1.0          # Zurueck-Taste so lange halten
+# Die RF-Firmware setzt jeden Z-Schritt sofort. Klipper plant eine Bewegung aus
+# dem Stillstand sonst 0,25 s im Voraus (toolhead BUFFER_TIME_START) und
+# wait_moves prueft nur alle 100 ms. Fuer die kurzen Scan-Fahrten: kleinster
+# Vorlauf (nach unten begrenzt durch MIN_KIN_TIME 0,1 s), Schritte sofort
+# senden und genau bis zum Ende der Bewegung warten.
+MOVE_START_TIME = 0.05
 
 # ADS1100: Vollausschlag je Rate (wie ads1100.py)
 ADS1100_NORM = {8: 32768., 16: 16384., 32: 8192., 128: 2048.}
@@ -131,20 +138,36 @@ class RFHeatbedScan:
                 break
             self.reactor.pause(min(end, now + 0.05))
 
+    # Bewegung ohne den ueblichen Vorlauf, kehrt zurueck, wenn sie fertig ist
+    def _move(self, coord, speed):
+        th = self.toolhead
+        th.manual_move(coord, speed)
+        prev = toolhead_mod.BUFFER_TIME_START
+        toolhead_mod.BUFFER_TIME_START = min(prev, MOVE_START_TIME)
+        try:
+            end = th.get_last_move_time()
+        finally:
+            toolhead_mod.BUFFER_TIME_START = prev
+        th.flush_step_generation()
+        mcu = th.mcu
+        while not self.printer.is_shutdown():
+            now = self.reactor.monotonic()
+            left = end - mcu.estimated_print_time(now)
+            if left <= 0.:
+                break
+            self.reactor.pause(now + left + 0.001)
+
     def _zmove(self, steps):
         if not steps:
             return
         self.zsteps += steps
-        self.toolhead.manual_move([None, None, self.zsteps / self.spm],
-                                  self.z_speed)
-        self.toolhead.wait_moves()
+        self._move([None, None, self.zsteps / self.spm], self.z_speed)
 
     def _zmove_to(self, steps):
         self._zmove(steps - self.zsteps)
 
     def _xy_to(self, x, y):
-        self.toolhead.manual_move([x, y, None], self.speed)
-        self.toolhead.wait_moves()
+        self._move([x, y, None], self.speed)
 
     def _sync_z(self):
         self.zsteps = int(round(self.toolhead.get_position()[2] * self.spm))
@@ -175,7 +198,8 @@ class RFHeatbedScan:
                     self.reason = "DMS antwortet nicht"
                     return None
             if max(vals) - min(vals) < PRESSURE_TOLERANCE:
-                return int(sum(vals) / PRESSURE_READS)
+                self.last_p = int(sum(vals) / PRESSURE_READS)
+                return self.last_p
             self._wait(0.1)
             if self.aborted:
                 return None
@@ -216,6 +240,12 @@ class RFHeatbedScan:
 
     def _fail(self, why):
         self.reason = why
+        # Fuer die Fehlersuche: Druck und Grenzen beim Fehler ins klippy.log
+        logging.info("rf_heatbed_scan: %s - Z %d Schritte (letzter Punkt %s), "
+                     "Druck %s, Kontakt ausserhalb %d..%d, frei %d..%d",
+                     why, self.zsteps,
+                     self.last_z if self.has_last else "-", self.last_p,
+                     self.c_min, self.c_max, self.r_min, self.r_max)
         return R_RETRY if self.retries else R_ABORT
 
     def _max_comp_steps(self):
@@ -388,6 +418,8 @@ class RFHeatbedScan:
         self.reason = None
         self.has_last = False
         self.last_z = 0
+        self.last_p = None
+        self.c_min = self.c_max = self.r_min = self.r_max = 0
         self.back_down = None
         xs, ys = self._grid()
         if len(xs) < 2 or len(ys) < 2:
