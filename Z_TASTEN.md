@@ -5,14 +5,14 @@ Mit dem Modul `z_jog` fährst du die Z-Achse mit den Tasten **Z-UP** und **Z-DN*
 | Bedienung | Was passiert |
 |---|---|
 | Kurz tippen | Z fährt 0,01 mm |
-| Länger als 0,25 s halten | Z fährt mit 9 mm/s, bis du loslässt (wie Marlin RFxxxx und RF-Repetier) |
+| Länger als 0,25 s halten | Z fährt mit 9 mm/s, bis du loslässt (wie in der RF-Firmware) |
 | Drücken beim Drucken | Der Z-Offset ändert sich um 0,005 mm (Babystep), Halten fährt nicht |
 
 **Z-DN** erhöht Z und **Z-UP** verringert Z.
 
 Am RF2000 getestet: Babystep sowie Fahren und Stoppen beim Halten.
 
-Bis November 2026 stand in den Configs `hold_delay: 2.0` (kurz drücken 0,03 mm, erst nach 2 Sekunden Halten durchgehend). Jetzt steht dort `hold_delay: 0.25`, `hold_speed: 9.0` und im Makro `_Z_JOG` `variable_step: 0.01`: kurz tippen 0,01 mm, halten fährt durchgehend, wie unter Marlin.
+Bis November 2026 stand in den Configs `hold_delay: 2.0` (kurz drücken 0,03 mm, erst nach 2 Sekunden Halten durchgehend). Jetzt steht dort `hold_delay: 0.25`, `hold_speed: 9.0` und im Makro `_Z_JOG` `variable_step: 0.01`: kurz tippen 0,01 mm, halten fährt durchgehend.
 
 > [!NOTE]
 > Nahe am Bett nimmst du besser kurze Schritte.

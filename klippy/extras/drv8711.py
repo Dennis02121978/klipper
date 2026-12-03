@@ -41,7 +41,7 @@ class DRV8711:
             int(config.getfloat('current', 1.75)/2.75 * 256 * gain * shunt)
 
         # low-level register configuration, see datasheet for details
-        # Defaults wie RF-Repetier FEATURE_STEPPER_LESS_NOISE und Marlin RFxxxx
+        # Defaults wie RF-Repetier FEATURE_STEPPER_LESS_NOISE
         # (RF_DRV8711_LESS_NOISE): TOFF 16.5 us, TBLANK 2.56 us mit ABT,
         # TDECAY 2 us, DECMOD 5 (auto mixed decay). Mit den alten Werten
         # (TOFF 76 us, mixed decay) lag die Chopper-Frequenz im Hoerbereich,

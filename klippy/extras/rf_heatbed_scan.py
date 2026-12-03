@@ -1,11 +1,11 @@
-# Heizbett-Scan wie RF-Repetier und Marlin RFxxxx (hbscan.cpp)
+# Heizbett-Scan mit dem Messverfahren der RF-Firmware (RF-Repetier scanHeatBed)
 #
 # RF_HEATBED_SCAN [MODE=0|1|2] [SAVE=1]
 #   MODE 0 normal, 1 PLA (Bett 60, Duese 100, 10 min warten, nach dem Scan
 #   Duese 210 fuer 10 min und Korrektur am Kalibrierpunkt), 2 ABS (Bett 100,
 #   Duese 240).
 #
-# Jeder Punkt (Werte in ADS1100-Digits wie bei Marlin, 16 SPS, Gain 2):
+# Jeder Punkt (Werte in ADS1100-Digits, 16 SPS, Gain 2):
 #   - Ruhedruck lesen (Mittel aus 3 Werten, Streuung < 15 Digits)
 #   - Bett in 0,02-mm-Schritten hoch, bis der Druck Ruhe +-10 verlaesst (Kontakt)
 #   - in 0,004-mm-Schritten runter, bis wieder Ruhe +-5
@@ -16,7 +16,7 @@
 #   Punkt bis zu 5 Mal: anheben, Y und Z referenzieren, zurueck, Ruhedruck neu.
 #
 # Raster: ab scan_start alle scan_step mm bis scan_end (Klipper-Koordinaten).
-# Das Ergebnis ist das Bettnetz "default" (bilinear, algo direct, wie Marlin),
+# Das Ergebnis ist das Bettnetz "default" (bilinear, algo direct),
 # mit SAVE=1 dauerhaft per SAVE_CONFIG.
 # Abbrechen: Zurueck-Taste am Display 1 s halten.
 #
@@ -40,7 +40,7 @@ IDLE_MIN = -7500          # HEAT_BED_SCAN_IDLE_PRESSURE_MIN
 IDLE_MAX = 7500           # HEAT_BED_SCAN_IDLE_PRESSURE_MAX
 RETRIES = 5               # HEAT_BED_SCAN_RETRIES
 PRESSURE_TOLERANCE = 15   # HEAT_BED_SCAN_PRESSURE_TOLERANCE
-PRESSURE_READS = 3        # wie Marlin bei 16 SPS
+PRESSURE_READS = 3        # Werte je Mittelung (bei 16 SPS etwa 190 ms)
 WARMUP_S = 600            # PRECISE_HEAT_BED_SCAN_WARMUP_DELAY
 CALIBRATION_S = 600       # PRECISE_HEAT_BED_SCAN_CALIBRATION_DELAY
 ABORT_HOLD = 1.0          # Zurueck-Taste so lange halten
@@ -225,7 +225,7 @@ class RFHeatbedScan:
     def _up_fast(self):
         st = self._mm_steps(UP_FAST_MM)
         while True:
-            # wie Marlin, aber Klipper faehrt nicht unter position_min:
+            # Klipper faehrt nicht unter position_min:
             # schon vor dem Schritt pruefen, ob er noch erlaubt ist
             if self.zsteps - st < -self._max_comp_steps():
                 return self._fail("Z ausserhalb (max. Kompensation)")
@@ -377,7 +377,7 @@ class RFHeatbedScan:
         return axis(0), axis(1)
 
     # ------------------------------------------------------------ Befehl
-    cmd_SCAN_help = ("Heizbett-Scan wie RF-Repetier / Marlin RFxxxx "
+    cmd_SCAN_help = ("Heizbett-Scan mit dem Verfahren der RF-Firmware "
                      "(MODE=0 normal, 1 PLA, 2 ABS)")
 
     def cmd_SCAN(self, gcmd):
@@ -445,7 +445,7 @@ class RFHeatbedScan:
         if ok:
             self._message("Heizbett Scan")
             self._home("")                                  # state 22
-            # Marlin: nach G28 steht Z auf 0 (Schalter), dann 1 mm hoch
+            # nach G28 steht Z auf 0 (Schalter), dann 1 mm hoch
             self._zmove_to(self._mm_steps(Z_START_MM))
             self._xy_to(xs[0], ys[0])                       # state 25
             self._wait(DELAY)                               # state 30

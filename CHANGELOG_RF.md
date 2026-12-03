@@ -1,14 +1,14 @@
 # Änderungen für RF1000 / RF2000
 
-## 2026-12-03: Matrix Scan wie Marlin RFxxxx und RF-Repetier (`rf_heatbed_scan`)
+## 2026-12-03: Matrix Scan mit dem Messverfahren der RF-Firmware (`rf_heatbed_scan`)
 
-- **Neues Modul `rf_heatbed_scan.py`, Befehl `RF_HEATBED_SCAN MODE=0|1|2 [SAVE=1]`:** derselbe Ablauf wie `hbscan.cpp` in Marlin RFxxxx (und `scanHeatBed` in RF-Repetier). Referenzieren, Bett 1 mm hoch, direkt zum ersten Rasterpunkt, Ruhedruck lesen, dann alle Punkte in Schlangenlinie (X außen, Y innen).
-- **Messung je Punkt wie Marlin**, in ADS1100-Digits (16 SPS, Gain 2 wie Marlin): in 0,02-mm-Schritten hoch bis Kontakt (Ruhe ±10), in 0,004-mm-Schritten runter bis Ruhe ±5, wieder hoch bis Kontakt, in Einzelschritten runter bis Ruhe ±5. Danach 0,3 mm absenken. Fehler („Z außerhalb“, „Heizbett zu uneben“, „Druck nicht konstant“ …) wiederholen den Punkt bis zu 5 Mal mit neuem Referenzieren von Y und Z.
+- **Neues Modul `rf_heatbed_scan.py`, Befehl `RF_HEATBED_SCAN MODE=0|1|2 [SAVE=1]`:** Ablauf wie `scanHeatBed` in der RF-Firmware (RF-Repetier). Referenzieren, Bett 1 mm hoch, direkt zum ersten Rasterpunkt, Ruhedruck lesen, dann alle Punkte in Schlangenlinie (X außen, Y innen).
+- **Messung je Punkt** in ADS1100-Digits (16 SPS, Gain 2): in 0,02-mm-Schritten hoch bis Kontakt (Ruhe ±10), in 0,004-mm-Schritten runter bis Ruhe ±5, wieder hoch bis Kontakt, in Einzelschritten runter bis Ruhe ±5. Danach 0,3 mm absenken. Fehler („Z außerhalb“, „Heizbett zu uneben“, „Druck nicht konstant“ …) wiederholen den Punkt bis zu 5 Mal mit neuem Referenzieren von Y und Z.
 - **MODE 1 (PLA) / 2 (ABS):** Bett 60/100 °C und Düse(n) 100 °C, 10 min warten, scannen, danach Düse 210/240 °C für 10 min und Korrektur der ganzen Matrix am Kalibrierpunkt (wie `adjustCompensationMatrix`).
-- **Ergebnis:** Bettnetz `default`, absolut zum Z-Nullpunkt wie bei Marlin, bilinear ohne Glättung (`algo: direct`). `SAVE=1` speichert mit `SAVE_CONFIG`. Beim Abbruch wird das gespeicherte Netz wieder geladen.
+- **Ergebnis:** Bettnetz `default`, absolut zum Z-Nullpunkt, bilinear ohne Glättung (`algo: direct`). `SAVE=1` speichert mit `SAVE_CONFIG`. Beim Abbruch wird das gespeicherte Netz wieder geladen.
 - **Abbrechen:** Zurück-Taste am Display 1 s halten. `menu_keys.py` meldet dafür Drücken und Loslassen der Zurück-Taste als Ereignis `menu_keys:back`.
 - **Config:** `[rf_heatbed_scan]` mit `scan_start`, `scan_end`, `scan_step` (20), `calibration_point`, optional `clearance` (0.3), `speed` (80), `z_speed` (9), `z_drive_over` (Standard und höchstens `-position_min` von `stepper_z`). Der Config Creator und 3D-Artmaker tragen die Werte je Modell ein, das Display-Menü „Matrix Scan / PLA / ABS“ ruft den Befehl auf.
-- Unterschied zu Marlin: Klipper fährt nicht unter `position_min` (RF2000 v2 bei Marlin 3,0 mm Überfahrweg, hier 1,2 mm).
+- Z fährt höchstens bis `position_min` unter den Schalter (`z_drive_over`).
 - Nur Host-Code, kein Flash nötig. Nach dem Update den Klipper-Dienst neu starten.
 
 ## 2026-12-03: Display-Tasten halten: erst Einzelschritte, dann 5er-Schritte
@@ -31,16 +31,16 @@
 - Genutzt vom **Klon-Druck** (Datei `klon.cfg` aus dem Config Creator / 3D-Artmaker): Beide Hotends drucken dasselbe Teil, der Extruder von T1 läuft per `SYNC_EXTRUDER_MOTION` mit T0, die Temperatur folgt T0.
 - Nur Host-Code, kein Flash nötig. Nach dem Update den Klipper-Dienst neu starten.
 
-## 2026-11-30: Z-Tasten wie Marlin
+## 2026-11-30: Z-Tasten: kurz tippen und halten
 
-- Die Z-Tasten reagieren jetzt wie Marlin RFxxxx und RF-Repetier: kurz tippen fährt 0,01 mm, länger als 0,25 s halten fährt das Bett mit 9 mm/s, bis du loslässt. Vorher fuhr ein kurzer Druck 0,03 mm und erst nach 2 Sekunden Halten fuhr das Bett durchgehend mit 8 mm/s.
+- Die Z-Tasten reagieren jetzt wie in der RF-Firmware: kurz tippen fährt 0,01 mm, länger als 0,25 s halten fährt das Bett mit 9 mm/s, bis du loslässt. Vorher fuhr ein kurzer Druck 0,03 mm und erst nach 2 Sekunden Halten fuhr das Bett durchgehend mit 8 mm/s.
 - Geändert ist nur die Config: `hold_delay: 0.25`, `hold_speed: 9.0` und `variable_step: 0.01` in `config/sample-rf2000-z-tasten.cfg` (und in den Configs aus dem Config Creator / 3D-Artmaker). Der Code in `z_jog.py` bleibt gleich.
 
-## 2026-11-30: DRV8711 leiser (wie RF-Repetier und Marlin)
+## 2026-11-30: DRV8711 leiser (wie RF-Repetier)
 
-- **Problem:** Unter Klipper zwitscherten und fiepten die Motoren im Stand mehr als unter Marlin. Nach ein bis zwei Mikroschritten war es weg, je nach Position also mal laut, mal leise.
+- **Problem:** Unter Klipper zwitscherten und fiepten die Motoren im Stand mehr als mit der RF-Firmware. Nach ein bis zwei Mikroschritten war es weg, je nach Position also mal laut, mal leise.
 - **Ursache:** Das Modul `drv8711.py` nutzte die Standardwerte des DRV8711 mit langer Off-Time (76 µs) und normalem Mixed Decay. Damit liegt die Chopper-Frequenz des Stromreglers im Hörbereich, vor allem an Mikroschritt-Positionen mit wenig Strom in einer Spule.
-- **Geändert:** Die Standardwerte sind jetzt wie bei RF-Repetier `FEATURE_STEPPER_LESS_NOISE` und Marlin RFxxxx: `TOFF_USECS` 16.5, `TBLANK_USECS` 2.56 mit `ABT`, `TDECAY_USECS` 2, `DECMOD` 5 (Auto Mixed Decay). Die Register 2, 3 und 4 sind damit identisch zu Marlin (0x020, 0x180, 0x504). Motorstrom und Mikroschritte bleiben unverändert.
+- **Geändert:** Die Standardwerte sind jetzt wie bei RF-Repetier `FEATURE_STEPPER_LESS_NOISE`: `TOFF_USECS` 16.5, `TBLANK_USECS` 2.56 mit `ABT`, `TDECAY_USECS` 2, `DECMOD` 5 (Auto Mixed Decay). Die Register 2, 3 und 4 sind damit 0x020, 0x180 und 0x504. Motorstrom und Mikroschritte bleiben unverändert.
 - Wer die alten Werte will, setzt sie im Abschnitt `[drv8711 stepper_x]` usw.: `TOFF_USECS: 76`, `TBLANK_USECS: 4.3`, `TDECAY_USECS: 24`, `DECMOD: 4`.
 - Nur Host-Code, kein Flash der Board-Firmware nötig. Nach dem Update den Klipper-Dienst neu starten (`FIRMWARE_RESTART` allein lädt den neuen Code nicht).
 
