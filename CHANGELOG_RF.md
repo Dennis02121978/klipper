@@ -1,5 +1,24 @@
 # Änderungen für RF1000 / RF2000
 
+## 2026-12-03: Matrix Scan wie Marlin RFxxxx und RF-Repetier (`rf_heatbed_scan`)
+
+- **Neues Modul `rf_heatbed_scan.py`, Befehl `RF_HEATBED_SCAN MODE=0|1|2 [SAVE=1]`:** derselbe Ablauf wie `hbscan.cpp` in Marlin RFxxxx (und `scanHeatBed` in RF-Repetier). Referenzieren, Bett 1 mm hoch, direkt zum ersten Rasterpunkt, Ruhedruck lesen, dann alle Punkte in Schlangenlinie (X außen, Y innen).
+- **Messung je Punkt wie Marlin**, in ADS1100-Digits (16 SPS, Gain 2 wie Marlin): in 0,02-mm-Schritten hoch bis Kontakt (Ruhe ±10), in 0,004-mm-Schritten runter bis Ruhe ±5, wieder hoch bis Kontakt, in Einzelschritten runter bis Ruhe ±5. Danach 0,3 mm absenken. Fehler („Z außerhalb“, „Heizbett zu uneben“, „Druck nicht konstant“ …) wiederholen den Punkt bis zu 5 Mal mit neuem Referenzieren von Y und Z.
+- **MODE 1 (PLA) / 2 (ABS):** Bett 60/100 °C und Düse(n) 100 °C, 10 min warten, scannen, danach Düse 210/240 °C für 10 min und Korrektur der ganzen Matrix am Kalibrierpunkt (wie `adjustCompensationMatrix`).
+- **Ergebnis:** Bettnetz `default`, absolut zum Z-Nullpunkt wie bei Marlin, bilinear ohne Glättung (`algo: direct`). `SAVE=1` speichert mit `SAVE_CONFIG`. Beim Abbruch wird das gespeicherte Netz wieder geladen.
+- **Abbrechen:** Zurück-Taste am Display 1 s halten. `menu_keys.py` meldet dafür Drücken und Loslassen der Zurück-Taste als Ereignis `menu_keys:back`.
+- **Config:** `[rf_heatbed_scan]` mit `scan_start`, `scan_end`, `scan_step` (20), `calibration_point`, optional `clearance` (0.3), `speed` (80), `z_speed` (9), `z_drive_over` (Standard und höchstens `-position_min` von `stepper_z`). Der Config Creator und 3D-Artmaker tragen die Werte je Modell ein, das Display-Menü „Matrix Scan / PLA / ABS“ ruft den Befehl auf.
+- Unterschied zu Marlin: Klipper fährt nicht unter `position_min` (RF2000 v2 bei Marlin 3,0 mm Überfahrweg, hier 1,2 mm).
+- Nur Host-Code, kein Flash nötig. Nach dem Update den Klipper-Dienst neu starten.
+
+## 2026-12-03: Display-Tasten halten: erst Einzelschritte, dann 5er-Schritte
+
+- **Halten wiederholt:** Hältst du am Display die Taste hoch oder runter, wiederholt sie sich nach 0,5 s alle 0,3 s. Vorher passierte beim Halten nichts. Das gilt im Menü, beim Ändern von Werten und beim Blättern der Seiten.
+- **Werte ändern:** Die ersten 5 Schritte sind einzeln, danach geht es mit dem 5-fachen Schritt weiter, und zwar auf glatte Werte (Temperatur 200, 201 … 205, 210, 215). Kurz tippen ist weiter ein einzelner Schritt. Werte mit weniger als 20 Schritten (An/Aus, Extruder 0/1) bleiben bei Einzelschritten.
+- **Optionen unter `[display]`:** `key_repeat_delay` (Standard 0.5 s, 0 = aus), `key_repeat_time` (0.3 s), `key_fast_after` (5 Schritte). Je Menüpunkt `input_step_fast` (Standard 5 × `input_step`, 0 = immer `input_step`).
+- Die `rf_display.cfg` aus dem Config Creator / 3D-Artmaker hat dafür bei den Temperaturen und beim Lüfter `input_step: 1` statt 5.
+- Nur Host-Code, kein Flash nötig. Nach dem Update den Klipper-Dienst neu starten.
+
 ## 2026-11-30: Lauftext am Display
 
 - **Menü:** Lange Menüpunkte liefen schon durch, jetzt mit Pause am Anfang und am Ende (`SCROLL_PAUSE` in `menu.py`). Menüpunkte mit Wert (`input`) laufen auch durch, nur nicht während der Wert geändert wird.

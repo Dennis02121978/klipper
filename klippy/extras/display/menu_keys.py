@@ -36,10 +36,29 @@ class MenuKeys:
         self.is_short_click = False
         self.click_timer = self.reactor.register_timer(self.long_click_event)
         self.register_button(config, 'click_pin', self.click_callback, False)
+        # RF: holding up/down repeats the key. The first key_fast_after steps
+        # are single steps, after that 'fast_up' / 'fast_down' (menu inputs
+        # then step 5 times as far). key_repeat_delay: 0 switches this off.
+        self.repeat_delay = config.getfloat('key_repeat_delay', .500,
+                                            minval=0.)
+        self.repeat_time = config.getfloat('key_repeat_time', .300,
+                                           above=0.)
+        self.fast_after = config.getint('key_fast_after', 5, minval=0)
+        self.repeat_key = None
+        self.repeat_count = 0
+        self.repeat_timer = self.reactor.register_timer(self.repeat_event)
         # Register other buttons
-        self.register_button(config, 'back_pin', self.back_callback)
-        self.register_button(config, 'up_pin', self.up_callback)
-        self.register_button(config, 'down_pin', self.down_callback)
+        # back with press and release: rf_heatbed_scan aborts when it is held
+        self.register_button(config, 'back_pin', self.back_state_callback,
+                             False)
+        if self.repeat_delay:
+            self.register_button(config, 'up_pin', self.up_state_callback,
+                                 False)
+            self.register_button(config, 'down_pin',
+                                 self.down_state_callback, False)
+        else:
+            self.register_button(config, 'up_pin', self.up_callback)
+            self.register_button(config, 'down_pin', self.down_callback)
         self.register_button(config, 'kill_pin', self.kill_callback)
 
     def register_button(self, config, name, callback, push_only=True):
@@ -98,11 +117,42 @@ class MenuKeys:
     def back_callback(self, eventtime):
         self.callback('back', eventtime)
 
+    def back_state_callback(self, eventtime, state):
+        self.printer.send_event('menu_keys:back', eventtime, state)
+        if state:
+            self.callback('back', eventtime)
+
     def up_callback(self, eventtime):
         self.callback('up', eventtime)
 
     def down_callback(self, eventtime):
         self.callback('down', eventtime)
+
+    # RF: key repeat while up/down is held
+    def key_state(self, key, eventtime, state):
+        if state:
+            self.repeat_key = key
+            self.repeat_count = 1
+            self.callback(key, eventtime)
+            self.reactor.update_timer(self.repeat_timer,
+                                      eventtime + self.repeat_delay)
+        elif self.repeat_key == key:
+            self.repeat_key = None
+            self.reactor.update_timer(self.repeat_timer, self.reactor.NEVER)
+
+    def repeat_event(self, eventtime):
+        if self.repeat_key is None:
+            return self.reactor.NEVER
+        self.repeat_count += 1
+        fast = self.fast_after and self.repeat_count > self.fast_after
+        self.callback(('fast_' if fast else '') + self.repeat_key, eventtime)
+        return eventtime + self.repeat_time
+
+    def up_state_callback(self, eventtime, state):
+        self.key_state('up', eventtime, state)
+
+    def down_state_callback(self, eventtime, state):
+        self.key_state('down', eventtime, state)
 
     def kill_callback(self, eventtime):
         self.printer.invoke_shutdown("Shutdown due to kill button!")

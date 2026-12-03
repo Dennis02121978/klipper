@@ -4,7 +4,7 @@
 # Copyright (C) 2020  Janar Sööt <janar.soot@gmail.com>
 #
 # This file may be distributed under the terms of the GNU GPLv3 license.
-import os, logging, ast, re
+import math, os, logging, ast, re
 from string import Template
 from . import menu_keys
 
@@ -452,6 +452,7 @@ class MenuInput(MenuCommand):
         self._input_min = kwargs.get('input_min', -999999.0)
         self._input_max = kwargs.get('input_max', 999999.0)
         self._input_step = kwargs.get('input_step', 1.0)
+        self._input_step_fast = kwargs.get('input_step_fast', None)
         self._realtime = kwargs.get('realtime', False)
         self._input_tpl = self._input_min_tpl = self._input_max_tpl = None
         if config is not None:
@@ -465,6 +466,10 @@ class MenuInput(MenuCommand):
                 config, 'input_max', str(self._input_max))
             self._input_step = config.getfloat(
                 'input_step', self._input_step, above=0.)
+            # RF: step while a key is held (after the first single steps);
+            # default 5 x input_step, 0 = always input_step
+            self._input_step_fast = config.getfloat(
+                'input_step_fast', self._input_step_fast, minval=0.)
 
     def init(self):
         super(MenuInput, self).init()
@@ -557,35 +562,39 @@ class MenuInput(MenuCommand):
         self._input_value = None
 
     def _get_input_step(self, fast_rate=False):
-        return ((10.0 * self._input_step) if fast_rate and (
-                (self._input_max - self._input_min) / self._input_step > 100.0)
-                else self._input_step)
+        # RF: held key ('fast'): 5 x input_step (or input_step_fast), but not
+        # for short ranges such as on/off (fewer than 20 steps)
+        if not fast_rate:
+            return self._input_step
+        if self._input_step_fast is not None:
+            return self._input_step_fast or self._input_step
+        if (self._input_max - self._input_min) / self._input_step < 20.0:
+            return self._input_step
+        return 5.0 * self._input_step
+
+    def _step_value(self, direction, fast_rate):
+        last_value = self._input_value
+        if self._input_value is None:
+            return
+        input_step = abs(self._get_input_step(fast_rate))
+        value = self._input_value
+        if fast_rate and input_step != self._input_step:
+            # fast steps land on multiples of the step (200, 205, 210 ...)
+            n = value / input_step
+            n = (math.floor(n + 1e-6) + 1 if direction > 0
+                 else math.ceil(n - 1e-6) - 1)
+            value = round(n * input_step, 6)
+        else:
+            value += direction * input_step
+        self._input_value = min(self._input_max, max(self._input_min, value))
+        if last_value != self._input_value:
+            self._value_changed()
 
     def inc_value(self, fast_rate=False):
-        last_value = self._input_value
-        if self._input_value is None:
-            return
-
-        input_step = self._get_input_step(fast_rate)
-        self._input_value += abs(input_step)
-        self._input_value = min(self._input_max, max(
-            self._input_min, self._input_value))
-
-        if last_value != self._input_value:
-            self._value_changed()
+        self._step_value(1, fast_rate)
 
     def dec_value(self, fast_rate=False):
-        last_value = self._input_value
-        if self._input_value is None:
-            return
-
-        input_step = self._get_input_step(fast_rate)
-        self._input_value -= abs(input_step)
-        self._input_value = min(self._input_max, max(
-            self._input_min, self._input_value))
-
-        if last_value != self._input_value:
-            self._value_changed()
+        self._step_value(-1, fast_rate)
 
     # default behaviour on click
     def handle_script_click(self):
