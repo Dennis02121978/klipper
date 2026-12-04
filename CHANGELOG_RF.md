@@ -1,5 +1,16 @@
 # Änderungen für RF1000 / RF2000
 
+## 2026-12-04: DRV8711 Treiber überwachen
+
+- **Überwachung:** Solange ein Motor eingeschaltet ist, liest `drv8711.py` jede Sekunde das STATUS-Register des Treibers. Bei Überstrom, Übertemperatur oder einem Fehler der Gate-Treiber schaltet der DRV8711 seine Endstufe ab. Die Achse bleibt dann stehen, der Druck lief bisher ohne Meldung weiter. Jetzt geht Klipper in den Shutdown mit dem Grund, zum Beispiel „drv8711 stepper_x: Treiber hat abgeschaltet: AOCP (Ueberstrom Spule A)“.
+- **Unterspannung (UVLO):** Ein schlafender Treiber setzt UVLO immer wieder, nach dem Einschalten auch noch kurz danach. Das Modul löscht es, als Fehler zählt UVLO erst nach 10 s am Stück.
+- **Antwort prüfen:** Das CTRL-Register muss so zurückkommen, wie es geschrieben wurde. Sonst schreibt das Modul alle Register neu (der Treiber kann sie bei einem Spannungseinbruch verloren haben). Bleibt es dreimal falsch, Shutdown mit „Treiber antwortet nicht“.
+- **Befehl `DRV_STATUS STEPPER=stepper_x [CLEAR=1]`:** zeigt Strom, TORQUE (geschrieben und gelesen), Mikroschritte, CTRL und STATUS mit Klartext.
+- **Mikroschritte aus `[stepper_…]`:** Der Treiber übernimmt `microsteps` aus `[stepper_x]` / `[extruder]`. Bisher galt in `[drv8711 …]` fest 32, wer nur `[stepper_x]` änderte, bekam doppelte oder halbe Wege. Steht in `[drv8711 …]` ein anderer Wert, meldet Klipper beim Start einen Config-Fehler.
+- **Strom gerundet:** `current` wird auf den nächsten TORQUE-Wert gerundet statt abgeschnitten (`current: 1.79` ergibt 110 wie in der RF-Firmware, vorher 109).
+- **Abschalten:** `monitor: False` in `[drv8711 …]`.
+- Nur Host-Code, kein Flash nötig. Nach dem Update den Klipper-Dienst neu starten.
+
 ## 2026-12-03: Matrix Scan schneller
 
 - **Z-Schritte ohne Vorlauf:** Klipper plant eine Bewegung aus dem Stillstand sonst 0,25 s im Voraus und prüft nur alle 100 ms, ob sie fertig ist. Bei 50 bis 80 Z-Schritten je Messpunkt dauerte ein Punkt so rund 20 Sekunden. `rf_heatbed_scan` fährt die kurzen Scan-Bewegungen jetzt mit dem kleinsten Vorlauf (0,1 s), schickt die Schritte sofort und wartet genau bis zum Ende der Bewegung. Ein Scan mit 130 Punkten braucht damit etwa ein Drittel weniger Zeit. Messverfahren, Schrittweiten und Wartezeiten bleiben gleich. Referenzfahrten (G28) laufen unverändert.
