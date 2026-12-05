@@ -6,6 +6,7 @@
 #
 # This file may be distributed under the terms of the GNU GPLv3 license.
 import logging
+from . import rf_beeper
 
 class ZJog:
     def __init__(self, config):
@@ -44,6 +45,7 @@ class ZJog:
         if self.pressed:
             return
         self.pressed = direction
+        rf_beeper.key_tone(self.printer)   # Tastenton, falls [rf_beeper]
         self.hold_timer = self.reactor.register_timer(
             self._hold_event, eventtime + self.hold_delay)
         context = self.press_template.create_template_context()

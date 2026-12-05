@@ -230,8 +230,11 @@ class LoadCellProbe:
             "last_force": self._last_force,
             "last_z_result": self._last_z_result,
             # Mainsail zeigt Objekte "load_cell ..." unter Sonstige an,
-            # Wert aus force_g (Einheit dort fest "g", hier Digits)
+            # Wert aus force_g (hier Kraft in Digits). Mainsail schreibt fest
+            # "g" dahinter, mit dem Firmware Updater (rf-update) ab 1.7.41
+            # nimmt es "unit".
             "force_g": round(self._last_force),
+            "unit": "F",
         }
 
     def start_probe_session(self, gcmd=None):

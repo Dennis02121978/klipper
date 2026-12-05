@@ -6,6 +6,8 @@
 #
 # This file may be distributed under the terms of the GNU GPLv3 license.
 
+from .. import rf_beeper
+
 LONG_PRESS_DURATION = 0.800
 TIMER_DELAY = .200
 
@@ -106,6 +108,7 @@ class MenuKeys:
 
     def click_callback(self, eventtime, state):
         if state:
+            rf_beeper.key_tone(self.printer)
             self.is_short_click = True
             self.reactor.update_timer(self.click_timer,
                                       eventtime + LONG_PRESS_DURATION)
@@ -115,22 +118,27 @@ class MenuKeys:
 
     # Other button callbacks
     def back_callback(self, eventtime):
+        rf_beeper.key_tone(self.printer)
         self.callback('back', eventtime)
 
     def back_state_callback(self, eventtime, state):
         self.printer.send_event('menu_keys:back', eventtime, state)
         if state:
+            rf_beeper.key_tone(self.printer)
             self.callback('back', eventtime)
 
     def up_callback(self, eventtime):
+        rf_beeper.key_tone(self.printer)
         self.callback('up', eventtime)
 
     def down_callback(self, eventtime):
+        rf_beeper.key_tone(self.printer)
         self.callback('down', eventtime)
 
     # RF: key repeat while up/down is held
     def key_state(self, key, eventtime, state):
         if state:
+            rf_beeper.key_tone(self.printer)
             self.repeat_key = key
             self.repeat_count = 1
             self.callback(key, eventtime)

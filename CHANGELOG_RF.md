@@ -1,5 +1,31 @@
 # Änderungen für RF1000 / RF2000
 
+## 2026-12-05: Summer mit Tastenton und Melodie (`rf_beeper`)
+
+- **Neues Modul `rf_beeper.py`:** Summer auf dem Board als Software-PWM mit Tonhöhe und Lautstärke (Tastgrad). Die Töne laufen über einen eigenen Zeitgeber und blockieren den G-Code nicht.
+  - **Tastenton:** kurzer, leiser Ton bei jedem Tastendruck. `menu_keys` (Display-Tasten), `z_jog` (Z-Tasten) und `gcode_button` (E-Tasten, Pause, Weiter) rufen ihn auf, falls `[rf_beeper]` eingerichtet ist.
+  - **Melodie am Druckende:** `RF_MELODY [NAME=ende|start|fehler]`, aus `PRINT_END` der Configs (Makro `_RF_MELODY`).
+  - `RF_BEEP [FREQ] [MS] [VOL]`, `RF_TONES [KEY=0|1] [MELODY=0|1] [SAVE=1]` (gespeichert in `[save_variables]` als `rf_key_tone` / `rf_melody`, beim Start geladen).
+  - Klipper schaltet einen Ausgang höchstens alle 100 ms um, kürzere Töne gibt es nicht.
+- **Config:**
+```ini
+[rf_beeper]
+pin: PE3          # RF1000: PA1
+key_tone: True
+melody: True
+#key_freq: 2000
+#key_volume: 0.08
+#volume: 0.25
+```
+- **Mainsail-Einheit:** `load_cell` meldet `"unit": "F"` (Kraft), Sense Offset `"unit": "µm"`. Mainsail schreibt sonst fest „g“, mit dem Firmware Updater (rf-update) ab 3D-Artmaker 1.7.41 nimmt es diese Einheit.
+- Nur Host-Code, kein Flash nötig. Nach dem Update den Klipper-Dienst neu starten.
+
+## 2026-12-05: Filament laden per DMS und Kaltzug (`rf_dms_tools`)
+
+- `RF_LOAD_FILAMENT` / `M3913 [SPEED] [DIGITS] [LENGTH]`: schiebt in 0,1-mm-Schritten, bis der DMS anspricht (Standard 2000 Digits) oder 65 mm durch sind.
+- `RF_COLD_PULL` / `M3914 [DIGITS] [MIN_TEMP] [MAX_TEMP] [LENGTH]`: Hotend auf 90 °C, langsam ziehen, das Tempo steigt mit dem Weg. Bei zu hoher Zugkraft 3,33 °C wärmer, bis 240 °C. Hotend am Ende aus.
+- Abbruch: Zurück-Taste 1 s halten. Das Modul lädt sich mit `[rf1000_load_cell_probe]` von selbst.
+
 ## 2026-12-04: DRV8711 Treiber überwachen
 
 - **Überwachung:** Solange ein Motor eingeschaltet ist, liest `drv8711.py` jede Sekunde das STATUS-Register des Treibers. Bei Überstrom, Übertemperatur oder einem Fehler der Gate-Treiber schaltet der DRV8711 seine Endstufe ab. Die Achse bleibt dann stehen, der Druck lief bisher ohne Meldung weiter. Jetzt geht Klipper in den Shutdown mit dem Grund, zum Beispiel „drv8711 stepper_x: Treiber hat abgeschaltet: AOCP (Ueberstrom Spule A)“.

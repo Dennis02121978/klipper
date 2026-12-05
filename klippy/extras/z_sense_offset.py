@@ -47,7 +47,8 @@ class SenseOffsetDisplay:
         self.sense = sense
 
     def get_status(self, eventtime):
-        return {'force_g': round(self.sense.z_offset * 1000.)}
+        # Offset in Mikrometer, Einheit fuer Mainsail (rf-update ab 1.7.41)
+        return {'force_g': round(self.sense.z_offset * 1000.), 'unit': 'µm'}
 
 
 class SensingZOffset:
@@ -98,7 +99,7 @@ class SensingZOffset:
         self._reset_stats()
 
         # Anzeige in Mainsail unter Sonstige (Objekttyp load_cell, Wert in
-        # force_g, Einheit dort fest "g"): Offset in Mikrometer
+        # force_g, Einheit aus "unit"): Offset in Mikrometer
         self.printer.add_object('load_cell Sense_Offset',
                                 SenseOffsetDisplay(self))
 

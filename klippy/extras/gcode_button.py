@@ -4,6 +4,7 @@
 #
 # This file may be distributed under the terms of the GNU GPLv3 license.
 import logging
+from . import rf_beeper
 
 
 class GCodeButton:
@@ -37,7 +38,9 @@ class GCodeButton:
     def button_callback(self, eventtime, state):
         self.last_state = state
         template = self.press_template
-        if not state:
+        if state:
+            rf_beeper.key_tone(self.printer)   # RF: Tastenton, falls [rf_beeper]
+        else:
             template = self.release_template
         try:
             commands = template.render()
