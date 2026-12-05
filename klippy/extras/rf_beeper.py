@@ -7,6 +7,8 @@
 # key_freq: 2000      # Hz
 # key_volume: 0.08    # Tastgrad 0.01..0.5, kleiner = leiser
 # volume: 0.25        # Tastgrad fuer Melodie und RF_BEEP
+# melody_notes: 1047:100 1319:100 0:200 2093:300
+#                     # eigene Melodie am Druckende: Hz:ms, 0 = Pause (Standard: Shave and a Haircut, zweimal)
 #
 # Befehle: RF_BEEP [FREQ=2000] [MS=100] [VOL=0.25], RF_MELODY [NAME=ende],
 #          RF_TONES [KEY=0|1] [MELODY=0|1] [SAVE=1]
@@ -19,9 +21,13 @@ import logging
 from . import pwm_cycle_time
 
 MIN_TIME = 0.100            # Klipper: min_schedule_time
+# "Shave and a Haircut - two bits" (C G G A G - H C), eine Oktave hoch, zweimal hintereinander.
+# Viertel 0,4 s, Achtel 0,15 s, nach jedem Ton 0,1 s Luecke (play()).
+_SHAVE = [(2093, .4), (1568, .15), (1568, .15), (1760, .4), (1568, .4), (0, .5),
+          (1976, .4), (2093, .4)]
 MELODIES = {
     # Frequenz (Hz, 0 = Pause), Dauer (s)
-    'ende': [(1047, .15), (1319, .15), (1568, .15), (2093, .35)],
+    'ende': _SHAVE + [(0, .8)] + _SHAVE,
     'start': [(1568, .10), (2093, .15)],
     'fehler': [(880, .25), (0, .10), (659, .40)],
 }
@@ -40,6 +46,15 @@ class RFBeeper:
         self.key_volume = config.getfloat('key_volume', 0.08, minval=0.01,
                                           maxval=0.5)
         self.volume = config.getfloat('volume', 0.25, minval=0.01, maxval=0.5)
+        notes = config.get('melody_notes', '').split()
+        if notes:
+            try:
+                self.melody = [(float(f), float(ms) / 1000.)
+                               for f, ms in (n.split(':') for n in notes)]
+            except ValueError:
+                raise config.error("rf_beeper: melody_notes als Hz:ms, z. B. 1047:100 0:200 2093:300")
+        else:
+            self.melody = MELODIES['ende']
         self.mcu_pin = pwm_cycle_time.MCU_pwm_cycle(
             pin_params, 1. / self.key_freq, 0., 0.)
         self.cycle_time = 1. / self.key_freq
@@ -133,7 +148,7 @@ class RFBeeper:
             raise gcmd.error("RF_MELODY: NAME=%s" % ("|".join(sorted(MELODIES))))
         if name == 'ende' and not self.melody_on and not gcmd.get_int('FORCE', 0):
             return
-        self.play(MELODIES[name], self.volume)
+        self.play(self.melody if name == 'ende' else MELODIES[name], self.volume)
 
     cmd_RF_TONES_help = "Tastenton (KEY=0|1) und Melodie am Druckende (MELODY=0|1)"
 
