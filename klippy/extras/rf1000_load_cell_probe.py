@@ -153,6 +153,10 @@ class LoadCellProbe:
         # do some late initialisation when ready
         self._printer.register_event_handler("klippy:ready", self._handle_ready)
 
+        # DMS tools of the RF firmware (M3913 load filament, M3914 cold pull),
+        # no own config section needed
+        self._printer.load_object(config, "rf_dms_tools")
+
         # register gcode commands
         self._gcode = self._printer.lookup_object("gcode")
         self._gcode.register_command("PROBE", self.cmd_PROBE, desc=self.cmd_PROBE_help)
