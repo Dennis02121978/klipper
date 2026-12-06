@@ -12,8 +12,8 @@ Das Modul `klippy/extras/rf1000_pressure_guard.py` nutzt den Kraftwert von
 #pause_gcode: PAUSE     # wird nach der Pause-Anforderung ausgeführt
 #flow_min: 0            # darunter: kein Eingriff
 #flow_max: 0            # darüber: volle Korrektur
-#flow_percent: 0        # Extrusion bei flow_max in % (-99..99)
-#feed_percent: 0        # Vorschub bei flow_max in % (-90..99)
+#flow_percent: 0        # Extrusion bei flow_max in % (-99..0, nur weniger; 30 zaehlt als -30)
+#feed_percent: 0        # Vorschub bei flow_max in % (-90..0, nur langsamer; 30 zaehlt als -30)
 #flow_min_z: 0.5        # Korrektur erst über dieser Z-Höhe (mm)
 ```
 

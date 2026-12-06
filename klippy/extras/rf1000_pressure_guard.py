@@ -64,15 +64,17 @@ class PressureGuard:
         self.pause_samples = config.getint("emergency_samples", 5, minval=1)
         self.pause_gcode = config.get("pause_gcode", "PAUSE")
 
-        # Flow compensation (flow_percent = feed_percent = 0 -> disabled)
+        # Flow compensation (flow_percent = feed_percent = 0 -> disabled).
+        # Only less flow / slower: a positive value counts as negative
+        # (30 -> -30), more flow at high force would raise the force further.
         self.flow_min = config.getfloat("flow_min", 0.0, minval=0.0)
         self.flow_max = config.getfloat("flow_max", 0.0, minval=0.0)
-        self.flow_percent = config.getfloat(
+        self.flow_percent = -abs(config.getfloat(
             "flow_percent", 0.0, minval=-99.0, maxval=99.0
-        )
-        self.feed_percent = config.getfloat(
-            "feed_percent", 0.0, minval=-90.0, maxval=99.0
-        )
+        ))
+        self.feed_percent = -abs(config.getfloat(
+            "feed_percent", 0.0, minval=-90.0, maxval=90.0
+        ))
         self.flow_samples = config.getint("flow_samples", 4, minval=1)
         self.flow_min_z = config.getfloat("flow_min_z", 0.5, minval=0.0)
         self.update_interval = config.getfloat("update_interval", 0.25, above=0.0)
@@ -276,14 +278,15 @@ class PressureGuard:
         if new_min > new_max:
             new_min, new_max = new_max, new_min
         self.flow_min, self.flow_max = new_min, new_max
-        self.flow_percent = gcmd.get_float(
+        # only less flow / slower: FLOW=30 counts as FLOW=-30
+        self.flow_percent = -abs(gcmd.get_float(
             "FLOW", self.flow_percent, minval=-99.0, maxval=99.0
-        )
-        self.feed_percent = gcmd.get_float(
-            "FEED", self.feed_percent, minval=-90.0, maxval=99.0
-        )
+        ))
+        self.feed_percent = -abs(gcmd.get_float(
+            "FEED", self.feed_percent, minval=-90.0, maxval=90.0
+        ))
         gcmd.respond_info(
-            "Flow compensation: min %.0f, max %.0f, flow %+.0f%%, feed %+.0f%%"
+            "Flow compensation: min %.0f, max %.0f, flow %.0f%%, feed %.0f%%"
             % (self.flow_min, self.flow_max, self.flow_percent, self.feed_percent)
         )
 
